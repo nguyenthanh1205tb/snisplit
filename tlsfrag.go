@@ -123,7 +123,7 @@ type piece struct {
 //	slow     - like both, with a long pause between pieces
 func plan(rec []byte, mode string) []piece {
 	off, n, ok := findSNI(rec)
-	if !ok || mode == "none" {
+	if !ok || mode == "none" || n == 1 && off+n == len(rec) { // the last: nothing after the cut
 		return []piece{{data: rec}}
 	}
 	wrap := func(bs [][]byte) []piece {

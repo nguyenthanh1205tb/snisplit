@@ -243,6 +243,24 @@ func TestPlanKeepsHandshake(t *testing.T) {
 	}
 }
 
+// A one-letter name at the very end of the record has nothing after the cut:
+// it is sent as it is.
+func TestPlanOneLetterNameAtEnd(t *testing.T) {
+	ext := []byte{0, 0, 0, 6, 0, 4, 0, 0, 1, 'a'}                  // server_name "a"
+	body := append([]byte{1, 0, 0, 53, 3, 3}, make([]byte, 32)...) // ClientHello, version, random
+	body = append(body, 0, 0, 2, 0x13, 1, 1, 0, 0, byte(len(ext))) // no session, one cipher, no compression
+	body = append(body, ext...)
+	rec := append([]byte{0x16, 3, 1, 0, byte(len(body))}, body...)
+	if off, n, ok := findSNI(rec); !ok || n != 1 || off+n != len(rec) {
+		t.Fatalf("findSNI = %d,%d,%v", off, n, ok)
+	}
+	for _, mode := range fragModes {
+		if ps := plan(rec, mode); len(ps) != 1 || !bytes.Equal(ps[0].data, rec) {
+			t.Errorf("%s: %+v", mode, ps)
+		}
+	}
+}
+
 // proxyBehind returns a proxy whose only route to example.com is through isp.
 func proxyBehind(t *testing.T, ispPort int, ips ...string) *proxy {
 	t.Helper()

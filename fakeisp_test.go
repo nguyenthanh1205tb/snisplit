@@ -619,6 +619,22 @@ func TestUpstreamURLs(t *testing.T) {
 	}
 }
 
+// A port that does not fit in 16 bits must not wrap around to another one
+// (65558 would become 22).
+func TestUpstreamRejectsBadPort(t *testing.T) {
+	server, _ := tlsServer(t)
+	up, _ := parseUpstream("socks5://" + startSOCKS5(t, server))
+	for port, ok := range map[int]bool{-1: false, 0: false, 1: true, 65535: true, 65536: false, 65558: false} {
+		c, err := dialUpstream(context.Background(), up, "example.com", port, 4*time.Second)
+		if err == nil {
+			c.Close()
+		}
+		if (err == nil) != ok {
+			t.Errorf("port %d: %v", port, err)
+		}
+	}
+}
+
 func TestStateRoundTrip(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "state.json")
 	s := loadState(path)

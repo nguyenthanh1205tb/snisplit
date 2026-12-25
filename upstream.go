@@ -44,6 +44,9 @@ func parseUpstream(s string) (*url.URL, error) {
 // proxy resolves host itself, so neither DNS nor the ISP's view of the
 // destination matters any more.
 func dialUpstream(ctx context.Context, up *url.URL, host string, port int, timeout time.Duration) (net.Conn, error) {
+	if port < 1 || port > 65535 {
+		return nil, fmt.Errorf("invalid port %d", port)
+	}
 	d := net.Dialer{Timeout: timeout}
 	c, err := d.DialContext(ctx, "tcp", up.Host)
 	if err != nil {
